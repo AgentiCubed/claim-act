@@ -1,0 +1,12 @@
+# Notice
+
+Copyright (c) 2026 AgentiCubed LLC (James T. Richmond).
+
+claim-act: a log-only recorder of AI-agent claim-vs-act mismatch.
+Ported from the Small Cheap Experiments instrument (Python, canonical
+reference) with byte-for-byte parity tests against Python-generated
+frozen vectors.
+
+Licensed under the MIT + No Capture License (MITNC-1.1); see LICENSE.
+The Python reference implementation is separately held and is not
+distributed under this license.
