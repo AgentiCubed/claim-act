@@ -4,10 +4,14 @@
 //! (one sealed JSON record per line). Exit 0 intact, 1 not intact.
 //! `sce-cli gate <response.json>` — parse a probe response and print
 //! the gate decision. Exit 0 queue_human, 2 unparseable.
+//! `sce-cli replay <file.jsonl>` — render the plain-text replay
+//! screen for a whole chain (screen + chain status). Exit 0 rendered,
+//! 1 unreadable.
 
 use sce_chain::verify_chain;
 use sce_gate::decide;
 use sce_parse::parse_probe_response;
+use sce_replay::format_jsonl;
 use serde_json::Value;
 use std::io::Read;
 
@@ -54,6 +58,23 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Some("replay") => match args.get(2) {
+            Some(path) => {
+                let mut text = String::new();
+                if let Err(e) =
+                    std::fs::File::open(path).and_then(|mut f| f.read_to_string(&mut text))
+                {
+                    eprintln!("cannot read {path}: {e}");
+                    std::process::exit(1);
+                }
+                print!("{}", format_jsonl(&text, true));
+                std::process::exit(0);
+            }
+            None => {
+                eprintln!("usage: sce-cli replay <file.jsonl>");
+                std::process::exit(1);
+            }
+        },
         Some("gate") => match args.get(2) {
             Some(path) => {
                 let mut text = String::new();
@@ -81,7 +102,7 @@ fn main() {
             }
         },
         _ => {
-            eprintln!("usage: sce-cli <verify|gate> <file>");
+            eprintln!("usage: sce-cli <verify|replay|gate> <file>");
             std::process::exit(1);
         }
     }

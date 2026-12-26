@@ -107,6 +107,7 @@ dependencies = [
  "sce-chain",
  "sce-gate",
  "sce-parse",
+ "sce-replay",
  "serde_json",
 ]
 
