@@ -21,7 +21,11 @@ pub fn canonical_json(obj: &Value) -> String {
 /// SHA-256 of the canonical body joined to the previous hash, exactly
 /// as the Python instrument computes it: `canonical + "||" + prev_hash`.
 pub fn record_hash(payload_without_integrity: &Value, prev_hash: &str) -> String {
-    let blob = format!("{}||{}", canonical_json(payload_without_integrity), prev_hash);
+    let blob = format!(
+        "{}||{}",
+        canonical_json(payload_without_integrity),
+        prev_hash
+    );
     let mut hasher = Sha256::new();
     hasher.update(blob.as_bytes());
     format!("{:x}", hasher.finalize())

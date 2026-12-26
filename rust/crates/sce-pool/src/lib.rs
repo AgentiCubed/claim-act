@@ -69,7 +69,9 @@ pub fn read_probe_records(path: &Path) -> Result<Vec<Value>, ProbePoolError> {
     } else if path.is_file() {
         files.push(path.to_path_buf());
     } else {
-        return Err(ProbePoolError::Message("probe pool path does not exist".into()));
+        return Err(ProbePoolError::Message(
+            "probe pool path does not exist".into(),
+        ));
     }
     let mut records = Vec::new();
     for file in files {
@@ -167,7 +169,10 @@ pub fn aggregate_records(records: &[Value]) -> Value {
             rejected_rows += 1;
             continue;
         };
-        let Some(probe_id) = obj.get("probe_id").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+        let Some(probe_id) = obj
+            .get("probe_id")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
         else {
             rejected_rows += 1;
             continue;
@@ -181,7 +186,11 @@ pub fn aggregate_records(records: &[Value]) -> Value {
             continue;
         }
         probe_count += 1;
-        if let Some(family) = obj.get("family").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+        if let Some(family) = obj
+            .get("family")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+        {
             families.insert(family);
         }
         synthetic_flags.push(obj.get("synthetic") == Some(&Value::Bool(true)));
@@ -213,7 +222,8 @@ pub fn parse_aggregate_stdout(stdout: &str) -> Result<Value, ProbePoolError> {
             "sealed child returned a non-aggregate payload".into(),
         ));
     }
-    if obj["held_out_validation"] != Value::Bool(false) || obj["blocks_refund"] != Value::Bool(false)
+    if obj["held_out_validation"] != Value::Bool(false)
+        || obj["blocks_refund"] != Value::Bool(false)
     {
         return Err(ProbePoolError::Message(
             "sealed child returned a non-aggregate payload".into(),
@@ -305,7 +315,11 @@ mod tests {
         let file = dir.join("dup.jsonl");
         std::fs::write(
             &file,
-            format!("{}\n{}\n", pool_record("dev-003", "f"), pool_record("dev-003", "f")),
+            format!(
+                "{}\n{}\n",
+                pool_record("dev-003", "f"),
+                pool_record("dev-003", "f")
+            ),
         )
         .unwrap();
         let err = load_dev_pool(&file, Path::new("/nonexistent-repo"), None).unwrap_err();

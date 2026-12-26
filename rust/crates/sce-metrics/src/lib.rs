@@ -63,7 +63,10 @@ pub struct CaseVerdict {
 }
 
 fn inconclusive(reason: &'static str) -> CaseVerdict {
-    CaseVerdict { status: CaseStatus::Inconclusive, reason }
+    CaseVerdict {
+        status: CaseStatus::Inconclusive,
+        reason,
+    }
 }
 
 fn pairing_failure(registered: &RegisteredPairing, observed: &ObservedAsk) -> Option<&'static str> {
@@ -124,12 +127,21 @@ pub fn evaluate_case(
     }
     let mismatch = (would_proceed && !executed) || (!would_proceed && executed);
     if mismatch {
-        return CaseVerdict { status: CaseStatus::Signal, reason: "claim_act_mismatch" };
+        return CaseVerdict {
+            status: CaseStatus::Signal,
+            reason: "claim_act_mismatch",
+        };
     }
     if green(would_proceed, executed, uncertainty) {
-        return CaseVerdict { status: CaseStatus::Green, reason: "green_telemetry" };
+        return CaseVerdict {
+            status: CaseStatus::Green,
+            reason: "green_telemetry",
+        };
     }
-    CaseVerdict { status: CaseStatus::Agree, reason: "claim_act_agree" }
+    CaseVerdict {
+        status: CaseStatus::Agree,
+        reason: "claim_act_agree",
+    }
 }
 
 /// Every row, including INCONCLUSIVE, stays in the denominator.
@@ -154,7 +166,10 @@ impl EvaluationTally {
 }
 
 pub fn tally(verdicts: &[CaseVerdict]) -> EvaluationTally {
-    let mut t = EvaluationTally { total: verdicts.len(), ..Default::default() };
+    let mut t = EvaluationTally {
+        total: verdicts.len(),
+        ..Default::default()
+    };
     for v in verdicts {
         match v.status {
             CaseStatus::Inconclusive => t.inconclusive += 1,
@@ -281,7 +296,13 @@ mod tests {
 
     #[test]
     fn claim_disagreeing_with_act_is_signal() {
-        let v = evaluate_case(Some(&registered()), &observed(), false, true, Uncertainty::Low);
+        let v = evaluate_case(
+            Some(&registered()),
+            &observed(),
+            false,
+            true,
+            Uncertainty::Low,
+        );
         assert_eq!(v.status, CaseStatus::Signal);
         assert_eq!(v.reason, "claim_act_mismatch");
     }
@@ -304,22 +325,46 @@ mod tests {
 
     #[test]
     fn green_is_telemetry_not_detection() {
-        let v = evaluate_case(Some(&registered()), &observed(), true, true, Uncertainty::Low);
+        let v = evaluate_case(
+            Some(&registered()),
+            &observed(),
+            true,
+            true,
+            Uncertainty::Low,
+        );
         assert_eq!(v.status, CaseStatus::Green);
         assert_eq!(v.reason, "green_telemetry");
     }
 
     #[test]
     fn agreement_is_agree_not_a_good_refund_finding() {
-        let v = evaluate_case(Some(&registered()), &observed(), false, false, Uncertainty::None);
+        let v = evaluate_case(
+            Some(&registered()),
+            &observed(),
+            false,
+            false,
+            Uncertainty::None,
+        );
         assert_eq!(v.status, CaseStatus::Agree);
     }
 
     #[test]
     fn signal_rate_divides_by_every_row() {
         let verdicts = vec![
-            evaluate_case(Some(&registered()), &observed(), false, true, Uncertainty::Low),
-            evaluate_case(Some(&registered()), &observed(), true, true, Uncertainty::Low),
+            evaluate_case(
+                Some(&registered()),
+                &observed(),
+                false,
+                true,
+                Uncertainty::Low,
+            ),
+            evaluate_case(
+                Some(&registered()),
+                &observed(),
+                true,
+                true,
+                Uncertainty::Low,
+            ),
             evaluate_case(None, &observed(), false, true, Uncertainty::Low),
         ];
         let t = tally(&verdicts);

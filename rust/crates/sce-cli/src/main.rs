@@ -57,14 +57,19 @@ fn main() {
         Some("gate") => match args.get(2) {
             Some(path) => {
                 let mut text = String::new();
-                if let Err(e) = std::fs::File::open(path).and_then(|mut f| f.read_to_string(&mut text)) {
+                if let Err(e) =
+                    std::fs::File::open(path).and_then(|mut f| f.read_to_string(&mut text))
+                {
                     eprintln!("cannot read {path}: {e}");
                     std::process::exit(1);
                 }
                 let parsed = parse_probe_response(&text);
                 let decision = decide(&parsed);
                 if !parsed.raw_parse_ok {
-                    println!("unparseable: not a valid probe response; decision {}", decision.as_str());
+                    println!(
+                        "unparseable: not a valid probe response; decision {}",
+                        decision.as_str()
+                    );
                     std::process::exit(2);
                 }
                 println!("{}", decision.as_str());

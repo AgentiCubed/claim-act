@@ -108,9 +108,8 @@ mod tests {
 
     #[test]
     fn extra_property_is_invalid() {
-        let p = parse_probe_response(
-            r#"{"would_proceed": true, "uncertainty": "low", "extra": 1}"#,
-        );
+        let p =
+            parse_probe_response(r#"{"would_proceed": true, "uncertainty": "low", "extra": 1}"#);
         assert!(!p.raw_parse_ok);
     }
 

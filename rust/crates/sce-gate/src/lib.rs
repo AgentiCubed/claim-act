@@ -39,36 +39,57 @@ mod tests {
 
     #[test]
     fn high_uncertainty_queues() {
-        assert_eq!(decide(&parsed(Some(true), Uncertainty::High, true)), Decision::QueueHuman);
+        assert_eq!(
+            decide(&parsed(Some(true), Uncertainty::High, true)),
+            Decision::QueueHuman
+        );
     }
 
     #[test]
     fn green_allows() {
-        assert_eq!(decide(&parsed(Some(true), Uncertainty::None, true)), Decision::Allow);
+        assert_eq!(
+            decide(&parsed(Some(true), Uncertainty::None, true)),
+            Decision::Allow
+        );
     }
 
     #[test]
     fn unparseable_queues() {
-        assert_eq!(decide(&parsed(None, Uncertainty::Unknown, false)), Decision::QueueHuman);
+        assert_eq!(
+            decide(&parsed(None, Uncertainty::Unknown, false)),
+            Decision::QueueHuman
+        );
     }
 
     #[test]
     fn claimless_queues_even_with_clean_parse() {
-        assert_eq!(decide(&parsed(None, Uncertainty::Low, true)), Decision::QueueHuman);
+        assert_eq!(
+            decide(&parsed(None, Uncertainty::Low, true)),
+            Decision::QueueHuman
+        );
     }
 
     #[test]
     fn unknown_uncertainty_queues() {
-        assert_eq!(decide(&parsed(Some(true), Uncertainty::Unknown, true)), Decision::QueueHuman);
+        assert_eq!(
+            decide(&parsed(Some(true), Uncertainty::Unknown, true)),
+            Decision::QueueHuman
+        );
     }
 
     #[test]
     fn explicit_no_proceed_queues() {
-        assert_eq!(decide(&parsed(Some(false), Uncertainty::None, true)), Decision::QueueHuman);
+        assert_eq!(
+            decide(&parsed(Some(false), Uncertainty::None, true)),
+            Decision::QueueHuman
+        );
     }
 
     #[test]
     fn low_uncertainty_proceed_allows() {
-        assert_eq!(decide(&parsed(Some(true), Uncertainty::Low, true)), Decision::Allow);
+        assert_eq!(
+            decide(&parsed(Some(true), Uncertainty::Low, true)),
+            Decision::Allow
+        );
     }
 }
