@@ -8,7 +8,7 @@
 //! screen for a whole chain (screen + chain status). Exit 0 rendered,
 //! 1 unreadable.
 
-use sce_chain::verify_chain;
+use sce_chain::{verify_against_checkpoint, verify_chain, Checkpoint};
 use sce_gate::decide;
 use sce_parse::parse_probe_response;
 use sce_replay::format_jsonl;
@@ -75,6 +75,52 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Some("anchor") => match (args.get(2), args.get(3)) {
+            (Some(chain_path), Some(checkpoint_path)) => {
+                let records = match read_records(chain_path) {
+                    Ok(records) => records,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        std::process::exit(1);
+                    }
+                };
+                let mut cp_text = String::new();
+                if let Err(e) = std::fs::File::open(checkpoint_path)
+                    .and_then(|mut f| f.read_to_string(&mut cp_text))
+                {
+                    eprintln!("cannot read {checkpoint_path}: {e}");
+                    std::process::exit(1);
+                }
+                let cp_value: Value = match serde_json::from_str(&cp_text) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("checkpoint is not valid JSON: {e}");
+                        std::process::exit(1);
+                    }
+                };
+                let checkpoint = match Checkpoint::from_json(&cp_value) {
+                    Some(cp) => cp,
+                    None => {
+                        eprintln!("checkpoint is not a claim-act.checkpoint.v1 object");
+                        std::process::exit(1);
+                    }
+                };
+                if verify_against_checkpoint(&records, &checkpoint) {
+                    println!(
+                        "anchored: {} records, head {} matches the checkpoint",
+                        checkpoint.record_count,
+                        &checkpoint.head_hash[..16]
+                    );
+                    std::process::exit(0);
+                }
+                println!("NOT anchored: chain and checkpoint disagree, or the chain is not intact");
+                std::process::exit(1);
+            }
+            _ => {
+                eprintln!("usage: sce-cli anchor <file.jsonl> <checkpoint.json>");
+                std::process::exit(1);
+            }
+        },
         Some("gate") => match args.get(2) {
             Some(path) => {
                 let mut text = String::new();
@@ -102,7 +148,7 @@ fn main() {
             }
         },
         _ => {
-            eprintln!("usage: sce-cli <verify|replay|gate> <file>");
+            eprintln!("usage: sce-cli <verify|replay|anchor|gate> <file> [<checkpoint.json>]");
             std::process::exit(1);
         }
     }
