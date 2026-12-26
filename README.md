@@ -40,7 +40,7 @@ Python reference are reproduced **byte-for-byte** by this code.
 | `sce-pool` | dev-pool guardrails: burned ids, in-repo and sealed-path refusal, counts-only aggregates |
 | `sce-metrics` | evaluation pairing/accounting and paraphrase stability |
 | `sce-h2h` | head-to-head: one claim check vs one declared toy allow rule; STOP / INCONCLUSIVE / EXPERIMENTAL_INCREMENTAL_SIGNAL, market_evidence always false |
-| `sce-cli` | binary: `sce-cli verify <file.jsonl>` (exit 0/1), `sce-cli gate <response.json>` (exit 0/1/2) |
+| `sce-cli` | binary: `verify <file.jsonl>` (exit 0/1), `replay <file.jsonl>` (renders the replay screen), `gate <response.json>` (exit 0/1/2) |
 
 ## Conformance
 
@@ -51,6 +51,18 @@ reference and verifies it with the Rust binary:
 cd rust && cargo build --release
 SCE_SRC=/path/to/small-cheap-experiments ./scripts/conformance.sh
 ```
+
+## Quickstart
+
+```sh
+git clone https://github.com/AgentiCubed/claim-act
+cd claim-act/rust && cargo build --release
+./target/release/sce-cli verify ../examples/demo-chain.jsonl
+./target/release/sce-cli replay ../examples/demo-chain.jsonl
+./target/release/sce-cli gate /path/to/probe-response.json
+```
+
+See `examples/README.md` for what the demo chain shows.
 
 ## Build and test
 

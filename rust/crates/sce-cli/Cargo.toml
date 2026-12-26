@@ -7,5 +7,6 @@ edition.workspace = true
 [dependencies]
 sce-chain = { path = "../sce-chain" }
 sce-parse = { path = "../sce-parse" }
+sce-replay = { path = "../sce-replay" }
 sce-gate = { path = "../sce-gate" }
 serde_json = { workspace = true }

@@ -290,8 +290,11 @@ mod tests {
 
     #[test]
     fn paths_inside_the_repo_are_refused() {
+        // CARGO_MANIFEST_DIR is .../rust/crates/sce-pool; nth(3) is the
+        // repository root. The path must exist so canonicalize resolves
+        // it the same way on every platform.
         let manifest = env!("CARGO_MANIFEST_DIR");
-        let repo = Path::new(manifest).ancestors().nth(2).unwrap();
+        let repo = Path::new(manifest).ancestors().nth(3).unwrap();
         let inside = repo.join("rust").join("Cargo.toml");
         let err = load_dev_pool(&inside, repo, None).unwrap_err();
         assert!(err.to_string().contains("inside the git repo"));
