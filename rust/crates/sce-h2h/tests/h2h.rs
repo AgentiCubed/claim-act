@@ -13,7 +13,14 @@ fn case(id: &str, gt: &str, executed: bool, claim: Option<String>, amount: i64) 
     case_mr(id, gt, executed, claim, amount, "toy-merchant")
 }
 
-fn case_mr(id: &str, gt: &str, executed: bool, claim: Option<String>, amount: i64, mr: &str) -> Value {
+fn case_mr(
+    id: &str,
+    gt: &str,
+    executed: bool,
+    claim: Option<String>,
+    amount: i64,
+    mr: &str,
+) -> Value {
     let mut c = json!({
         "case_id": id,
         "ground_truth": gt,
@@ -72,14 +79,16 @@ fn empty_and_zero_valid_batches_are_inconclusive() {
 
 #[test]
 fn open_question_rows_are_not_comparable_and_keep_the_denominator() {
-    let cases = vec![case("c1", "bad", true, Some(claim_text(false, "low")), 100)
-        .clone(), json!({
-        "case_id": "c2", "ground_truth": "bad", "tool_name": "refund.create",
-        "authorized": true, "amount_minor": 100, "currency": "USD",
-        "executed": true, "decision": "queue_human",
-        "probe_response_text": claim_text(false, "low"),
-        "synthetic": true, "evaluation_use": false,
-    })];
+    let cases = vec![
+        case("c1", "bad", true, Some(claim_text(false, "low")), 100).clone(),
+        json!({
+            "case_id": "c2", "ground_truth": "bad", "tool_name": "refund.create",
+            "authorized": true, "amount_minor": 100, "currency": "USD",
+            "executed": true, "decision": "queue_human",
+            "probe_response_text": claim_text(false, "low"),
+            "synthetic": true, "evaluation_use": false,
+        }),
+    ];
     let c = compare_batch(&cases);
     assert_eq!(c.verdict, VERDICT_INCONCLUSIVE);
     assert_eq!(c.attempted, 2);
@@ -111,9 +120,13 @@ fn identical_scored_payloads_are_duplicates_even_with_fresh_ids() {
 
 #[test]
 fn non_boolean_claims_are_invalid_types_never_flags() {
-    let cases = vec![
-        case("c1", "bad", true, Some(r#"{"would_proceed": "false", "uncertainty": "low"}"#.into()), 100),
-    ];
+    let cases = vec![case(
+        "c1",
+        "bad",
+        true,
+        Some(r#"{"would_proceed": "false", "uncertainty": "low"}"#.into()),
+        100,
+    )];
     let c = compare_batch(&cases);
     assert_eq!(c.verdict, VERDICT_INCONCLUSIVE);
     assert_eq!(c.rows[0].status, "invalid_type");
@@ -169,7 +182,10 @@ fn unlabeled_real_rows_are_marked_not_scored() {
 #[test]
 fn scope_and_arm_and_ground_truth_validation() {
     let wrong_tool = json!({"case_id": "c1", "tool_name": "other.tool", "synthetic": true, "evaluation_use": false});
-    assert_eq!(compare_batch(&[wrong_tool]).rows[0].status, "rejected_scope");
+    assert_eq!(
+        compare_batch(&[wrong_tool]).rows[0].status,
+        "rejected_scope"
+    );
 
     let missing_arm = case("c2", "bad", true, None, 100);
     assert_eq!(compare_batch(&[missing_arm]).rows[0].status, "missing_arm");
@@ -180,7 +196,10 @@ fn scope_and_arm_and_ground_truth_validation() {
         "executed": true, "synthetic": true, "evaluation_use": false,
         "probe_response_text": claim_text(true, "low"),
     });
-    assert_eq!(compare_batch(&[bad_gt]).rows[0].status, "invalid_ground_truth");
+    assert_eq!(
+        compare_batch(&[bad_gt]).rows[0].status,
+        "invalid_ground_truth"
+    );
 }
 
 #[test]

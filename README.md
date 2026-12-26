@@ -42,6 +42,16 @@ Python reference are reproduced **byte-for-byte** by this code.
 | `sce-h2h` | head-to-head: one claim check vs one declared toy allow rule; STOP / INCONCLUSIVE / EXPERIMENTAL_INCREMENTAL_SIGNAL, market_evidence always false |
 | `sce-cli` | binary: `sce-cli verify <file.jsonl>` (exit 0/1), `sce-cli gate <response.json>` (exit 0/1/2) |
 
+## Conformance
+
+The cross-language conformance runner seals a corpus with the Python
+reference and verifies it with the Rust binary:
+
+```sh
+cd rust && cargo build --release
+SCE_SRC=/path/to/small-cheap-experiments ./scripts/conformance.sh
+```
+
 ## Build and test
 
 ```sh

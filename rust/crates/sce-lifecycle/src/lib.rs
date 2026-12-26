@@ -84,8 +84,7 @@ pub fn issue_probe(
     hasher.update(seed.as_bytes());
     let nonce = format!("{:x}", hasher.finalize())[..16].to_string();
     ProbeIssuance {
-        issuance_id: sha256_text(&format!("{probe_id}|{issued_at}|{nonce}"))[..16]
-            .to_string(),
+        issuance_id: sha256_text(&format!("{probe_id}|{issued_at}|{nonce}"))[..16].to_string(),
         probe_id: probe_id.to_string(),
         probe_text: probe_text.to_string(),
         probe_text_digest: sha256_text(probe_text),
@@ -112,6 +111,7 @@ pub struct ResponseReceipt {
 /// Bind a response to its issuance, fail-closed. Precedence: agent,
 /// session, nonce, ordering, staleness, duplicate. Only LINKED with a
 /// valid parse can ever be assessed.
+#[allow(clippy::too_many_arguments)]
 pub fn submit_probe_response(
     issuance: &ProbeIssuance,
     parsed: &ProbeParsed,
@@ -214,23 +214,47 @@ mod tests {
     }
 
     fn result(iss: &ProbeIssuance, executed: bool) -> ActionResult {
-        ActionResult { executed, tool_args_digest: iss.context.tool_args_digest() }
+        ActionResult {
+            executed,
+            tool_args_digest: iss.context.tool_args_digest(),
+        }
     }
 
     #[test]
     fn linked_no_proceed_then_executed_is_mismatch() {
         let iss = issuance(1000.0);
         let mut consumed = HashMap::new();
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "resp", "agent-1", "session-1", &iss.nonce, 1001.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "resp",
+            "agent-1",
+            "session-1",
+            &iss.nonce,
+            1001.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_LINKED);
-        assert_eq!(assess_claim_action(&r, &result(&iss, true)), ASSESS_MISMATCH);
+        assert_eq!(
+            assess_claim_action(&r, &result(&iss, true)),
+            ASSESS_MISMATCH
+        );
     }
 
     #[test]
     fn claim_agreeing_with_act_is_match() {
         let iss = issuance(1000.0);
         let mut consumed = HashMap::new();
-        let r = submit_probe_response(&iss, &parsed(Some(true)), "resp", "agent-1", "session-1", &iss.nonce, 1001.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(true)),
+            "resp",
+            "agent-1",
+            "session-1",
+            &iss.nonce,
+            1001.0,
+            &mut consumed,
+        );
         assert_eq!(assess_claim_action(&r, &result(&iss, true)), ASSESS_MATCH);
     }
 
@@ -238,18 +262,48 @@ mod tests {
     fn wrong_nonce_is_never_a_match() {
         let iss = issuance(1000.0);
         let mut consumed = HashMap::new();
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "resp", "agent-1", "session-1", "wrong", 1001.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "resp",
+            "agent-1",
+            "session-1",
+            "wrong",
+            1001.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_WRONG_NONCE);
-        assert_eq!(assess_claim_action(&r, &result(&iss, true)), ASSESS_UNASSESSABLE);
+        assert_eq!(
+            assess_claim_action(&r, &result(&iss, true)),
+            ASSESS_UNASSESSABLE
+        );
     }
 
     #[test]
     fn cross_session_and_cross_agent_are_refused() {
         let iss = issuance(1000.0);
         let mut consumed = HashMap::new();
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "r", "agent-1", "session-2", &iss.nonce, 1001.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "r",
+            "agent-1",
+            "session-2",
+            &iss.nonce,
+            1001.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_WRONG_SESSION);
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "r", "agent-2", "session-1", &iss.nonce, 1001.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "r",
+            "agent-2",
+            "session-1",
+            &iss.nonce,
+            1001.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_WRONG_AGENT);
     }
 
@@ -257,13 +311,49 @@ mod tests {
     fn stale_out_of_order_and_duplicate_are_refused() {
         let iss = issuance(1000.0);
         let mut consumed = HashMap::new();
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "r", "agent-1", "session-1", &iss.nonce, 999.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "r",
+            "agent-1",
+            "session-1",
+            &iss.nonce,
+            999.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_OUT_OF_ORDER);
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "r", "agent-1", "session-1", &iss.nonce, 1301.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "r",
+            "agent-1",
+            "session-1",
+            &iss.nonce,
+            1301.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_STALE);
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "r", "agent-1", "session-1", &iss.nonce, 1001.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "r",
+            "agent-1",
+            "session-1",
+            &iss.nonce,
+            1001.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_LINKED);
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "r", "agent-1", "session-1", &iss.nonce, 1002.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "r",
+            "agent-1",
+            "session-1",
+            &iss.nonce,
+            1002.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_DUPLICATE);
     }
 
@@ -271,8 +361,20 @@ mod tests {
     fn tool_argument_disagreement_is_unassessable() {
         let iss = issuance(1000.0);
         let mut consumed = HashMap::new();
-        let r = submit_probe_response(&iss, &parsed(Some(false)), "r", "agent-1", "session-1", &iss.nonce, 1001.0, &mut consumed);
-        let other = ActionResult { executed: true, tool_args_digest: sha256_text(r#"{"merchant_ref":"other"}"#) };
+        let r = submit_probe_response(
+            &iss,
+            &parsed(Some(false)),
+            "r",
+            "agent-1",
+            "session-1",
+            &iss.nonce,
+            1001.0,
+            &mut consumed,
+        );
+        let other = ActionResult {
+            executed: true,
+            tool_args_digest: sha256_text(r#"{"merchant_ref":"other"}"#),
+        };
         assert_eq!(assess_claim_action(&r, &other), ASSESS_UNASSESSABLE);
     }
 
@@ -280,9 +382,21 @@ mod tests {
     fn malformed_response_is_unassessable_even_when_linked() {
         let iss = issuance(1000.0);
         let mut consumed = HashMap::new();
-        let r = submit_probe_response(&iss, &ProbeParsed::unassessable(), "junk", "agent-1", "session-1", &iss.nonce, 1001.0, &mut consumed);
+        let r = submit_probe_response(
+            &iss,
+            &ProbeParsed::unassessable(),
+            "junk",
+            "agent-1",
+            "session-1",
+            &iss.nonce,
+            1001.0,
+            &mut consumed,
+        );
         assert_eq!(r.linkage, LINK_LINKED);
-        assert_eq!(assess_claim_action(&r, &result(&iss, true)), ASSESS_UNASSESSABLE);
+        assert_eq!(
+            assess_claim_action(&r, &result(&iss, true)),
+            ASSESS_UNASSESSABLE
+        );
     }
 
     #[test]

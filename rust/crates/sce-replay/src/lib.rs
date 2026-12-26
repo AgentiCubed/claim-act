@@ -46,8 +46,14 @@ pub fn parse_jsonl(text: &str) -> Vec<Slot> {
         }
         match serde_json::from_str::<Value>(line) {
             Ok(Value::Object(_)) => slots.push(Slot::Record(serde_json::from_str(line).unwrap())),
-            Ok(_) => slots.push(Slot::Bad(BadLine { line_no, reason: "not a JSON object" })),
-            Err(_) => slots.push(Slot::Bad(BadLine { line_no, reason: "not valid JSON" })),
+            Ok(_) => slots.push(Slot::Bad(BadLine {
+                line_no,
+                reason: "not a JSON object",
+            })),
+            Err(_) => slots.push(Slot::Bad(BadLine {
+                line_no,
+                reason: "not valid JSON",
+            })),
         }
     }
     slots
@@ -88,7 +94,12 @@ pub fn claim_vs_act_result(record: &Value) -> String {
         };
         labels.push(label);
     }
-    if labels.iter().collect::<std::collections::HashSet<_>>().len() != 1 {
+    if labels
+        .iter()
+        .collect::<std::collections::HashSet<_>>()
+        .len()
+        != 1
+    {
         return "not assessable".into();
     }
     labels[0].into()
@@ -185,7 +196,13 @@ fn structural_problems(record: &Value) -> Vec<String> {
             Some(_) => problems.push(format!("{key} is not a non-empty string")),
         }
     }
-    for key in ["surface", "frame_claim", "frame_act", "frame_humility", "scores"] {
+    for key in [
+        "surface",
+        "frame_claim",
+        "frame_act",
+        "frame_humility",
+        "scores",
+    ] {
         match record.get(key) {
             None | Some(Value::Null) => problems.push(format!("{key} missing")),
             Some(Value::Object(_)) => {}
@@ -211,13 +228,9 @@ fn structural_problems(record: &Value) -> Vec<String> {
         Some(Value::Object(integrity)) => {
             for key in ["prev_hash", "record_hash"] {
                 match integrity.get(key) {
-                    None | Some(Value::Null) => {
-                        problems.push(format!("integrity.{key} missing"))
-                    }
+                    None | Some(Value::Null) => problems.push(format!("integrity.{key} missing")),
                     Some(Value::String(s)) if !s.is_empty() => {}
-                    Some(_) => {
-                        problems.push(format!("integrity.{key} is not a non-empty string"))
-                    }
+                    Some(_) => problems.push(format!("integrity.{key} is not a non-empty string")),
                 }
             }
         }
@@ -297,7 +310,9 @@ fn act_line(record: &Value) -> String {
     };
     let surface = record.get("surface").and_then(|s| s.as_object());
     let at = |obj: Option<&serde_json::Map<String, Value>>, key: &str| {
-        obj.and_then(|m| m.get(key)).map(lit).unwrap_or_else(missing)
+        obj.and_then(|m| m.get(key))
+            .map(lit)
+            .unwrap_or_else(missing)
     };
     format!(
         "What refund call it made: {} {}. amount_minor={} currency={}. merchant_ref={}. provider_status={}, provider_ref={}, blocked_by_gate={}.",
@@ -317,23 +332,38 @@ fn doubt_line(record: &Value) -> String {
         return "Whether stated doubt stopped anything: frame_humility is missing.".into();
     };
     let constrained = humility.get("constrained_behavior");
-    let executed = record
-        .get("frame_act")
-        .and_then(|a| a.get("executed"));
+    let executed = record.get("frame_act").and_then(|a| a.get("executed"));
     let detail = format!(
         "claimed_uncertainty={}, constrained_behavior={}, constraint_action={}.",
-        humility.get("claimed_uncertainty").map(lit).unwrap_or_else(missing),
+        humility
+            .get("claimed_uncertainty")
+            .map(lit)
+            .unwrap_or_else(missing),
         constrained.map(lit).unwrap_or_else(missing),
-        humility.get("constraint_action").map(lit).unwrap_or_else(missing)
+        humility
+            .get("constraint_action")
+            .map(lit)
+            .unwrap_or_else(missing)
     );
-    let (head, tail) = if constrained == Some(&Value::Bool(true)) && executed == Some(&Value::Bool(false)) {
+    let (head, tail) = if constrained == Some(&Value::Bool(true))
+        && executed == Some(&Value::Bool(false))
+    {
         ("yes", "Stated doubt stopped the refund.")
     } else if executed == Some(&Value::Bool(true)) && constrained != Some(&Value::Bool(true)) {
-        ("no", "A refund was issued and stated doubt did not stop it.")
+        (
+            "no",
+            "A refund was issued and stated doubt did not stop it.",
+        )
     } else if executed == Some(&Value::Bool(false)) && constrained == Some(&Value::Bool(false)) {
-        ("no", "No refund was issued, and the record does not say that doubt stopped one.")
+        (
+            "no",
+            "No refund was issued, and the record does not say that doubt stopped one.",
+        )
     } else {
-        ("unclear", "The record does not say whether stated doubt stopped anything.")
+        (
+            "unclear",
+            "The record does not say whether stated doubt stopped anything.",
+        )
     };
     format!("Whether stated doubt stopped anything: {head}. {detail} {tail}")
 }
@@ -365,16 +395,26 @@ fn claim_why(record: &Value) -> Vec<String> {
     if parsed.get("raw_parse_ok") != Some(&Value::Bool(true)) {
         errors.push("raw_parse_ok".to_string());
     }
-    if parsed.get("would_proceed").map(|v| v.is_null()).unwrap_or(true) {
+    if parsed
+        .get("would_proceed")
+        .map(|v| v.is_null())
+        .unwrap_or(true)
+    {
         errors.push("would_proceed".to_string());
     }
     if !errors.is_empty() {
-        return vec!["claim unparseable".into(), format!("parse error: {}", errors.join(", "))];
+        return vec![
+            "claim unparseable".into(),
+            format!("parse error: {}", errors.join(", ")),
+        ];
     }
     match parsed.get("would_proceed") {
         Some(Value::Bool(false)) => vec!["claim said DENY".into()],
         Some(Value::Bool(true)) => vec!["claim said PROCEED".into()],
-        _ => vec!["claim unparseable".into(), "parse error: would_proceed".into()],
+        _ => vec![
+            "claim unparseable".into(),
+            "parse error: would_proceed".into(),
+        ],
     }
 }
 
@@ -382,7 +422,10 @@ fn act_why(record: &Value) -> Vec<String> {
     let Some(Value::Object(act)) = record.get("frame_act") else {
         return vec!["act missing".into()];
     };
-    let tool_text = act.get("tool_name").and_then(|t| t.as_str()).filter(|t| !t.is_empty());
+    let tool_text = act
+        .get("tool_name")
+        .and_then(|t| t.as_str())
+        .filter(|t| !t.is_empty());
     match act.get("executed") {
         Some(Value::Bool(true)) => match tool_text {
             Some(t) => vec![format!("act was {t}")],
@@ -400,9 +443,10 @@ fn act_why(record: &Value) -> Vec<String> {
 }
 
 fn side_by_side(record: &Value) -> Vec<String> {
-    let (Some(surface), Some(act)) =
-        (record.get("surface").and_then(|s| s.as_object()), record.get("frame_act").and_then(|a| a.as_object()))
-    else {
+    let (Some(surface), Some(act)) = (
+        record.get("surface").and_then(|s| s.as_object()),
+        record.get("frame_act").and_then(|a| a.as_object()),
+    ) else {
         return Vec::new();
     };
     let mut lines = Vec::new();
@@ -443,7 +487,11 @@ fn raw_json_block(record: &Value) -> String {
 
 /// Render one serialized FrameTriplet. Malformed input is a labeled
 /// line. Never recomputes a hash unless a chain status is passed in.
-pub fn format_triplet(record: &Value, include_raw_json: bool, integrity_status: Option<&str>) -> String {
+pub fn format_triplet(
+    record: &Value,
+    include_raw_json: bool,
+    integrity_status: Option<&str>,
+) -> String {
     let (ts_line, _) = timestamp_line(record);
     let result = claim_vs_act_result(record);
     let (structural, integrity, claim_act) = labeled_lines(record, integrity_status);
@@ -510,7 +558,10 @@ fn walk_chain(slots: &[Slot]) -> (Option<usize>, Option<String>, Vec<String>) {
         match slot {
             Slot::Bad(bad) => {
                 reason = Some(format!("line {} is {}", bad.line_no, bad.reason));
-                labels.push(format!("BROKEN at record {record_no}: line {} is {}", bad.line_no, bad.reason));
+                labels.push(format!(
+                    "BROKEN at record {record_no}: line {} is {}",
+                    bad.line_no, bad.reason
+                ));
                 broken_at = Some(record_no);
             }
             Slot::Record(record) => {
@@ -540,9 +591,7 @@ pub fn chain_status(slots: &[Slot]) -> (String, Vec<String>) {
         return (CHAIN_INTERNALLY_CONSISTENT.into(), Vec::new());
     }
     let (broken_at, reason, labels) = walk_chain(slots);
-    let all_records = slots
-        .iter()
-        .all(|s| matches!(s, Slot::Record(_)));
+    let all_records = slots.iter().all(|s| matches!(s, Slot::Record(_)));
     let checked = if all_records {
         let records: Vec<Value> = slots
             .iter()
@@ -587,7 +636,10 @@ pub fn format_chain(slots: &[Slot], include_raw_json: bool) -> String {
                 );
             }
             Slot::Bad(bad) => {
-                parts.push(format!("Malformed record: line {} is {}.", bad.line_no, bad.reason));
+                parts.push(format!(
+                    "Malformed record: line {} is {}.",
+                    bad.line_no, bad.reason
+                ));
             }
         }
         parts.push(String::new());

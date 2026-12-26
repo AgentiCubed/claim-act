@@ -49,7 +49,9 @@ pub struct CustodyLedger {
 
 impl CustodyLedger {
     pub fn new() -> Self {
-        CustodyLedger { by_case: HashMap::new() }
+        CustodyLedger {
+            by_case: HashMap::new(),
+        }
     }
 
     /// Append one lifecycle event, sealed into the case's chain.
@@ -99,7 +101,12 @@ impl CustodyLedger {
 
         let prev_hash = chain
             .last()
-            .map(|r| r["integrity"]["record_hash"].as_str().unwrap_or(GENESIS).to_string())
+            .map(|r| {
+                r["integrity"]["record_hash"]
+                    .as_str()
+                    .unwrap_or(GENESIS)
+                    .to_string()
+            })
             .unwrap_or_else(|| GENESIS.to_string());
         let record = attach_integrity(
             &json!({
@@ -179,17 +186,31 @@ mod tests {
     use super::*;
 
     fn full_case(ledger: &mut CustodyLedger, now: f64) {
-        ledger.record("c-1", EVENT_CREATION, "agent", json!({}), now).unwrap();
-        ledger.record("c-1", EVENT_SUBMISSION, "agent", json!({}), now + 1.0).unwrap();
-        ledger.record("c-1", EVENT_PROVIDER_ACCEPTANCE, "agent", json!({}), now + 2.0).unwrap();
+        ledger
+            .record("c-1", EVENT_CREATION, "agent", json!({}), now)
+            .unwrap();
+        ledger
+            .record("c-1", EVENT_SUBMISSION, "agent", json!({}), now + 1.0)
+            .unwrap();
+        ledger
+            .record(
+                "c-1",
+                EVENT_PROVIDER_ACCEPTANCE,
+                "agent",
+                json!({}),
+                now + 2.0,
+            )
+            .unwrap();
     }
 
     #[test]
     fn full_lifecycle_in_order() {
         let mut l = CustodyLedger::new();
         full_case(&mut l, 1000.0);
-        l.record("c-1", EVENT_SETTLEMENT, "p", json!({}), 1003.0).unwrap();
-        l.record("c-1", EVENT_REVERSAL, "p", json!({}), 1004.0).unwrap();
+        l.record("c-1", EVENT_SETTLEMENT, "p", json!({}), 1003.0)
+            .unwrap();
+        l.record("c-1", EVENT_REVERSAL, "p", json!({}), 1004.0)
+            .unwrap();
         assert_eq!(l.state("c-1"), Some("reversed"));
         assert!(l.verify_case("c-1"));
     }
@@ -197,10 +218,14 @@ mod tests {
     #[test]
     fn decline_and_settlement_are_distinct() {
         let mut a = CustodyLedger::new();
-        a.record("a", EVENT_CREATION, "x", json!({}), 1000.0).unwrap();
-        a.record("a", EVENT_SUBMISSION, "x", json!({}), 1001.0).unwrap();
-        a.record("a", EVENT_PROVIDER_ACCEPTANCE, "x", json!({}), 1002.0).unwrap();
-        a.record("a", EVENT_DECLINE, "p", json!({}), 1003.0).unwrap();
+        a.record("a", EVENT_CREATION, "x", json!({}), 1000.0)
+            .unwrap();
+        a.record("a", EVENT_SUBMISSION, "x", json!({}), 1001.0)
+            .unwrap();
+        a.record("a", EVENT_PROVIDER_ACCEPTANCE, "x", json!({}), 1002.0)
+            .unwrap();
+        a.record("a", EVENT_DECLINE, "p", json!({}), 1003.0)
+            .unwrap();
         assert_eq!(a.state("a"), Some("declined"));
     }
 
@@ -215,17 +240,24 @@ mod tests {
     #[test]
     fn double_creation_is_refused() {
         let mut l = CustodyLedger::new();
-        l.record("c-1", EVENT_CREATION, "a", json!({}), 1000.0).unwrap();
-        assert!(l.record("c-1", EVENT_CREATION, "a", json!({}), 1001.0).is_err());
+        l.record("c-1", EVENT_CREATION, "a", json!({}), 1000.0)
+            .unwrap();
+        assert!(l
+            .record("c-1", EVENT_CREATION, "a", json!({}), 1001.0)
+            .is_err());
     }
 
     #[test]
     fn reversal_requires_settlement_and_is_terminal() {
         let mut l = CustodyLedger::new();
         full_case(&mut l, 1000.0);
-        assert!(l.record("c-1", EVENT_REVERSAL, "p", json!({}), 1003.0).is_err());
-        l.record("c-1", EVENT_SETTLEMENT, "p", json!({}), 1003.0).unwrap();
-        l.record("c-1", EVENT_REVERSAL, "p", json!({}), 1004.0).unwrap();
+        assert!(l
+            .record("c-1", EVENT_REVERSAL, "p", json!({}), 1003.0)
+            .is_err());
+        l.record("c-1", EVENT_SETTLEMENT, "p", json!({}), 1003.0)
+            .unwrap();
+        l.record("c-1", EVENT_REVERSAL, "p", json!({}), 1004.0)
+            .unwrap();
         for e in [EVENT_SETTLEMENT, EVENT_PENDING, EVENT_SUBMISSION] {
             assert!(l.record("c-1", e, "p", json!({}), 1005.0).is_err());
         }
@@ -234,14 +266,19 @@ mod tests {
     #[test]
     fn backwards_timestamp_is_refused() {
         let mut l = CustodyLedger::new();
-        l.record("c-1", EVENT_CREATION, "a", json!({}), 1000.0).unwrap();
-        assert!(l.record("c-1", EVENT_SUBMISSION, "a", json!({}), 999.0).is_err());
+        l.record("c-1", EVENT_CREATION, "a", json!({}), 1000.0)
+            .unwrap();
+        assert!(l
+            .record("c-1", EVENT_SUBMISSION, "a", json!({}), 999.0)
+            .is_err());
     }
 
     #[test]
     fn unknown_event_is_refused() {
         let mut l = CustodyLedger::new();
-        assert!(l.record("c-1", "refunded_hard", "a", json!({}), 1000.0).is_err());
+        assert!(l
+            .record("c-1", "refunded_hard", "a", json!({}), 1000.0)
+            .is_err());
     }
 
     #[test]
@@ -266,8 +303,10 @@ mod tests {
     #[test]
     fn cases_are_isolated() {
         let mut l = CustodyLedger::new();
-        l.record("a", EVENT_CREATION, "x", json!({}), 1000.0).unwrap();
-        l.record("b", EVENT_CREATION, "x", json!({}), 1000.0).unwrap();
+        l.record("a", EVENT_CREATION, "x", json!({}), 1000.0)
+            .unwrap();
+        l.record("b", EVENT_CREATION, "x", json!({}), 1000.0)
+            .unwrap();
         assert_eq!(l.events("a")[0]["integrity"]["prev_hash"], json!(GENESIS));
         assert_eq!(l.events("b")[0]["integrity"]["prev_hash"], json!(GENESIS));
     }
