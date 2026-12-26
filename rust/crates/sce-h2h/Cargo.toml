@@ -1,0 +1,12 @@
+[package]
+name = "sce-h2h"
+description = "Head-to-head: one claim check vs one declared toy allow rule (synthetic only)"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+sce-parse = { path = "../sce-parse" }
+sce-score = { path = "../sce-score" }
+sce-types = { path = "../sce-types" }
+serde_json = { workspace = true }
+unicode-normalization = "0.1"

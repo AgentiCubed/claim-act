@@ -39,6 +39,7 @@ Python reference are reproduced **byte-for-byte** by this code.
 | `sce-replay` | plain-text replay screen and chain-status reporting |
 | `sce-pool` | dev-pool guardrails: burned ids, in-repo and sealed-path refusal, counts-only aggregates |
 | `sce-metrics` | evaluation pairing/accounting and paraphrase stability |
+| `sce-h2h` | head-to-head: one claim check vs one declared toy allow rule; STOP / INCONCLUSIVE / EXPERIMENTAL_INCREMENTAL_SIGNAL, market_evidence always false |
 | `sce-cli` | binary: `sce-cli verify <file.jsonl>` (exit 0/1), `sce-cli gate <response.json>` (exit 0/1/2) |
 
 ## Build and test
@@ -47,7 +48,7 @@ Python reference are reproduced **byte-for-byte** by this code.
 cd rust && cargo test
 ```
 
-72 tests across 11 crates, including two frozen Python-parity suites
+86 tests across 12 crates, including two frozen Python-parity suites
 (chain seals, replay screen). No network, no model calls, no real
 transactions; synthetic fixtures only.
 
