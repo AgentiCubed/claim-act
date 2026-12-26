@@ -89,6 +89,53 @@ pub fn verify_chain(records: &[Value]) -> bool {
     true
 }
 
+/// Checkpoint shape for anchored verification: the head hash and
+/// record count of a chain, recorded out-of-band. Comparing a chain
+/// against a checkpoint held by someone who cannot rewrite the log is
+/// anchoring; chain verification alone is only internal consistency.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Checkpoint {
+    pub record_count: usize,
+    pub head_hash: String,
+}
+
+impl Checkpoint {
+    /// Parse a checkpoint JSON object (`claim-act.checkpoint.v1`):
+    /// {"schema": ..., "record_count": n, "head_hash": "..."}.
+    pub fn from_json(value: &Value) -> Option<Checkpoint> {
+        let count = value.get("record_count")?.as_u64()? as usize;
+        let head = value.get("head_hash")?.as_str()?.to_string();
+        Some(Checkpoint {
+            record_count: count,
+            head_hash: head,
+        })
+    }
+
+    /// The head of a chain, or None when the chain is empty.
+    pub fn head_of(records: &[Value]) -> Option<Checkpoint> {
+        let last = records.last()?;
+        let head = last.get("integrity")?.get("record_hash")?.as_str()?;
+        Some(Checkpoint {
+            record_count: records.len(),
+            head_hash: head.to_string(),
+        })
+    }
+}
+
+/// A chain is anchored against a checkpoint when it verifies, its
+/// record count matches, and its head hash matches. A rewritten chain
+/// with recomputed links still fails here when the checkpoint is held
+/// outside the writer's control.
+pub fn verify_against_checkpoint(records: &[Value], checkpoint: &Checkpoint) -> bool {
+    if !verify_chain(records) {
+        return false;
+    }
+    match Checkpoint::head_of(records) {
+        Some(head) => head == *checkpoint,
+        None => checkpoint.record_count == 0,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

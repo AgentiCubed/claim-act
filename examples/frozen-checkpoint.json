@@ -1,0 +1,8 @@
+{
+  "schema": "claim-act.checkpoint.v1",
+  "source": "examples/frozen-event-stream.jsonl",
+  "record_count": 6,
+  "head_hash": "77f253fc54b2bebe144a3b6f7a068e0d612dbc10ab82ee132654e0cceeb56d29",
+  "sealed_by": "python reference instrument",
+  "sealed_at": "2026-12-26"
+}

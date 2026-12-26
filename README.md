@@ -18,6 +18,12 @@ MIT + No Capture License (`MITNC-1.1`) — see [LICENSE](LICENSE).
 resale are free for everyone who is not an Excluded Party under the
 license's conduct rule.
 
+**Why the badge says Other:** MITNC-1.1 is a Source-Available
+license, not OSI Open Source — its conduct-based exclusion of
+asymmetric-capture AI labs does not satisfy the Open Source
+Definition. GitHub therefore shows it as a custom license. This is
+intended; it is not a packaging mistake.
+
 ## What's here
 
 This is the Rust implementation of the Small Cheap Experiments
@@ -41,6 +47,22 @@ Python reference are reproduced **byte-for-byte** by this code.
 | `sce-metrics` | evaluation pairing/accounting and paraphrase stability |
 | `sce-h2h` | head-to-head: one claim check vs one declared toy allow rule; STOP / INCONCLUSIVE / EXPERIMENTAL_INCREMENTAL_SIGNAL, market_evidence always false |
 | `sce-cli` | binary: `verify <file.jsonl>` (exit 0/1), `replay <file.jsonl>` (renders the replay screen), `gate <response.json>` (exit 0/1/2) |
+
+## Anchoring and reproduction
+
+Chain verification alone is internal consistency. `sce-cli anchor`
+compares a chain's head hash and record count against an out-of-band
+checkpoint (`claim-act.checkpoint.v1`): a writer who rewrites the
+whole log and recomputes every link still fails the checkpoint while
+it is held outside their control.
+
+```sh
+./target/release/sce-cli anchor examples/frozen-event-stream.jsonl examples/frozen-checkpoint.json
+```
+
+The frozen event stream carries six sealed synthetic triplets whose
+recorded verdicts (mismatch / match / not-assessable) are reproduced
+from the sealed scores by both the Python reference and this port.
 
 ## Conformance
 
